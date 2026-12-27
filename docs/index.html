@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PBS · Fictional project scorecards</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:24px 4%;max-width:1230px;background:#eff3f6;color:#122945;font:16px/1.5 system-ui;font-variant-numeric:tabular-nums}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #cad6dd;padding-bottom:18px}
+strong,h1,h2{letter-spacing:-.035em}
+h1{font-size:clamp(30px,5vw,52px);margin:26px 0 0}
+h2{margin:0;font-size:22px}
+p{margin:8px 0 18px}
+small,label{font-size:14px;color:#496077}
+b.tag{background:#ffdf99;color:#633f00;border-radius:6px;padding:5px 10px;font-size:13px}
+button,input{font:inherit;color:inherit;background:white;border:1px solid #aec1ce;padding:10px;border-radius:8px}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:#087764}
+nav{margin:24px 0 14px}
+nav button{flex:1;text-align:left;padding:14px}
+nav strong{display:block;font-size:28px}
+[aria-pressed=true],aside{background:#102c49;color:white}
+[aria-pressed=true] strong,aside strong{color:#65e8c1}
+section,aside{border-radius:16px;padding:clamp(15px,3vw,30px);margin-bottom:16px}
+section{background:white;border:1px solid #dae3eb;overflow:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:16px}
+aside strong,output strong{display:block;font-size:22px}
+aside p{margin:18px 0 0}
+.bar{display:grid;grid-template-columns:190px 1fr 65px 155px;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #edf1f4}
+.track{background:#e5edf2;border-radius:5px;overflow:hidden}
+i{display:block;background:#098470;height:10px}
+.partial{color:#965100}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{text-align:right;border-bottom:1px solid #e4ebef;padding:9px}
+th:first-child{text-align:left}
+.active,output{background:#e4f7f1;color:#075e50}
+input{display:block;width:100%;margin-top:5px;font-size:17px}
+output{margin:18px 0;padding:16px;border-radius:10px}
+@media(max-width:720px){.bar{grid-template-columns:1fr auto;gap:5px}.track{grid-row:2}.bar small{grid-row:2;text-align:right}nav{gap:5px}nav button{font-size:13px;padding:8px}}
+</style>
+<header><strong>PBS / Project Benchmark Standard</strong><b class="tag">DEMO · FICTIONAL DATA</b></header>
+<main>
+<h1>Project scorecards</h1>
+<p>Explore three fictional audits. PBS pairs a 21-section audit with a local Python CLI that inventories tracked files and scores submitted evidence. This page runs no scans and verifies no claims.</p>
+<nav aria-label="Select example"></nav>
+<aside aria-live="polite"></aside>
+<section>
+<div class="row"><h2>Category scores</h2><small>0–100 points · Evidence coverage &amp; status</small></div>
+<p><small>All 20 categories carry equal weight. Scores, coverage and blockers below are invented for this demo. N/D means unknown and N/A means not applicable. Neither counts as zero.</small></p>
+<div id="bars"></div>
+</section>
+<section>
+<div class="row"><h2>Example comparison</h2><button id="save">Download demo JSON</button></div>
+<p><small>Compare projects with equivalent scope and evidence. Size and release stage are independent of score.</small></p>
+<table></table>
+</section>
+<section>
+<h2>Replacement cost calculator</h2>
+<p>Choosing an example resets the inputs. Hours, rate and team size are illustrative assumptions. Edits affect only this calculation.</p>
+<form class="grid">
+<label>Traditional hours<input type="number" min="0" step="any" required></label>
+<label>Hourly rate (€)<input type="number" min="0" step="any" required></label>
+<label>Actual cash cost (€)<input type="number" min="0" step="any" required></label>
+<label>Team size<input type="number" min="1" required></label>
+</form>
+<output class="grid"></output>
+<small>Labor cost equals hours × rate. Difference subtracts cash expenditure and is expressed as a share of modeled labor cost. Assume 1,600 hours per person-year and perfectly parallel work. Comparable expenses are excluded unless entered. The difference does not prove savings. Replacement cost does not establish business value.</small>
+</section>
+</main>
+<script>
+const find = selector => document.querySelector(selector)
+const names = 'Project scope|Code quality|Architecture|Development process|Implementation|AI agents|Automation|Integrations|Data management|Testing|Security|Reliability|Performance|UI / UX|Documentation|Scalability|Deployment|Economics|Technical debt|Production readiness'.split('|')
+const metrics = ['Own-code SLOC','Modules','Agents','Services','Unique tests','Test pass rate','Implementation','Development months','Cash expenditure (EUR)','Replacement cost (EUR)','Size','Stage','Overall / 100']
+const examples = [
+  [350000,64,24,32,2450,'99.2%','96%',4,1200,450000,'S5','M4 Closed Beta',82.7],
+  [82000,18,3,8,420,'94.1%','85%',8,8500,120000,'S4','M3 Alpha',64.5],
+  [1200000,145,12,65,8900,'98.2%','92%',36,850000,2400000,'S7','M7 Production',91.2]
+]
+const scores = [
+  [90,85,90,75,95,85,90,80,85,95,75,80,80,85,70,80,85,75,68.75,85],
+  [75,65,70,55,85,50,65,75,60,70,50,60,65,75,45,65,70,75,60,55],
+  [95,90,95,90,90,85,95,95,90,95,90,95,90,85,90,95,95,90,93.75,80]
+]
+const reports = examples.map((values,i) => {
+  const raw = scores[i].reduce((a,b)=>a+b)
+  console.assert(scores[i].length===20 && +(raw/20).toFixed(1)===values[12])
+  // One missing criterion in A and B. C excludes one inapplicable criterion.
+  const categories = names.map((name,j)=>{
+    const partial = j===[18,10,-1][i]
+    return {name,score:scores[i][j],coverage:partial?80:100,status:partial?'Provisional':'Final',
+      exception:partial?'N/D':i===2 && j===18?'N/A':null}
+  })
+  return {project:'Example '+'ABC'[i],metrics:Object.fromEntries(metrics.map((m,j)=>[m,values[j]])),
+    raw,assessedMaximum:2000,coverage:i===2?100:99,status:i===2?'Final':'Provisional',
+    blocker:['Rollback rehearsal pending','Security review incomplete','Failover drill pending for the next release'][i],categories}
+})
+const format = n => n.toLocaleString('en-US',{maximumFractionDigits:2})
+const stat = (title,value)=>`<div>${title}<strong>${value}</strong></div>`
+const fields = [...document.querySelectorAll('input')]
+function calculate(){
+  const out = find('output')
+  const [hours,rate,cash,team] = fields.map(f=>f.valueAsNumber)
+  const cost = hours*rate, diff = cost-cash, years = hours/1600, months = years*12/team
+  const pct = cost ? diff/cost*100 : null
+  if(!find('form').checkValidity() || ![cost,months,pct??0].every(Number.isFinite)){
+    out.textContent='Enter valid nonnegative values and a positive whole team size within range.'
+    return
+  }
+  out.innerHTML=stat('Modeled labor','€'+format(cost))+stat('Difference','€'+format(diff))+
+    stat('Difference %',pct===null?'Undefined':format(pct)+'%')+stat('Person-years',format(years))+stat('Modeled months',format(months))
+}
+find('form').oninput=calculate
+function select(i){
+  const r=reports[i], v=examples[i]
+  document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
+  find('aside').innerHTML=`<div class="grid">${stat(r.project+' · '+r.status,v[12]+' / 100')}${stat('Raw / assessed maximum',format(r.raw)+' / 2,000')}${stat('Evidence coverage',r.coverage+'%')}${stat('Size · Maturity',v[10]+' · '+v[11])}</div>
+  <p>Implementation is ${v[6]} complete. Verification shows ${v[5]} passing across ${format(v[4])} unique tests. Production readiness scores ${scores[i][19]}/100.</p><p><b>Example blocker</b> · ${r.blocker}</p>`
+  find('#bars').innerHTML=r.categories.map(c=>`<div class="bar"><span>${c.name}</span><div class="track"><i style="width:${c.score}%"></i></div><b>${c.score}</b><small class="${c.coverage<100?'partial':''}">${c.coverage}% ${c.status} ${c.exception||''}</small></div>`).join('')
+  find('table').innerHTML='<thead><tr><th>Metric</th>'+reports.map(x=>'<th>'+x.project+'</th>').join('')+'</tr></thead><tbody>'+
+    metrics.map((m,k)=>`<tr><th scope="row">${m}</th>${examples.map((x,j)=>`<td class="${i===j?'active':''}">${format(x[k])}</td>`).join('')}</tr>`).join('')+'</tbody>'
+  fields.forEach((f,j)=>f.value=[v[9]/75,75,v[8],4][j])
+  calculate()
+}
+reports.forEach((r,i)=>{
+  const button=document.createElement('button')
+  button.innerHTML=r.project+'<strong>'+examples[i][12]+' <small style="color:inherit">/ 100</small></strong>'
+  button.onclick=()=>select(i)
+  find('nav').append(button)
+})
+find('#save').onclick=()=>{
+  const link=document.createElement('a')
+  link.download='pbs-fictional-examples.json'
+  link.href=URL.createObjectURL(new Blob([JSON.stringify({demo:true,fictional:true,reports},null,2)],{type:'application/json'}))
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+select(0)
+</script>
+</html>
